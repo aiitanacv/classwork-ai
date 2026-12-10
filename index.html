@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2563eb">
+<title>ClassWork AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fc;color:#172554}
+header{background:#2563eb;color:white;padding:25px 20px;border-radius:0 0 25px 25px}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0 0;color:#dbeafe}
+main{max-width:750px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:18px;margin:15px 0;box-shadow:0 3px 15px #0000000c}
+h2{font-size:19px;margin-top:0}
+button,.upload{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:#2563eb;color:white;font-size:16px;font-weight:bold;text-align:center;cursor:pointer;margin-top:12px}
+.upload{background:#e8efff;color:#1d4ed8}
+input[type=file]{display:none}
+textarea{width:100%;min-height:110px;padding:13px;border:1px solid #cbd5e1;border-radius:12px;font:16px Arial;resize:vertical}
+#files{font-size:14px;color:#475569;margin-top:12px}
+#result{white-space:pre-wrap;line-height:1.5;color:#334155}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.small{font-size:13px;color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 ClassWork AI</h1>
+<p>Tu asistente inteligente para estudiar y hacer trabajos.</p>
+</header>
+<main>
+<div class="card">
+<h2>👋 ¡Hola! ¿Qué vamos a estudiar?</h2>
+<p>Sube tus apuntes, un PDF o una fotografía para empezar.</p>
+<div class="grid">
+<label class="upload" for="documents">📄 Subir PDF o foto</label>
+<label class="upload" for="camera">📷 Hacer foto</label>
+</div>
+<input id="documents" type="file" accept=".pdf,image/*" multiple>
+<input id="camera" type="file" accept="image/*" capture="environment">
+<div id="files">Todavía no has seleccionado archivos.</div>
+</div>
+
+<div class="card">
+<h2>✍️ Describe tu trabajo</h2>
+<textarea id="task" placeholder="Ejemplo: Haz un resumen de este tema, responde las preguntas y explica los ejercicios paso a paso..."></textarea>
+<button onclick="prepare()">Preparar mi trabajo</button>
+</div>
+
+<div class="card">
+<h2>🤖 Asistente inteligente</h2>
+<p class="small">Aquí aparecerá la ayuda de IA cuando conectemos el motor gratuito.</p>
+<div id="result">Tu espacio de trabajo está preparado. Escribe qué necesitas hacer.</div>
+</div>
+
+<div class="card">
+<h2>📁 Mis trabajos</h2>
+<p class="small">Tus trabajos podrán guardarse aquí en próximas versiones.</p>
+</div>
+</main>
+<script>
+const documents=document.getElementById('documents');
+const camera=document.getElementById('camera');
+let selected=[];
+function addFiles(files){
+ selected=[...selected,...Array.from(files)];
+ document.getElementById('files').textContent=
+ selected.map(f=>'📎 '+f.name).join('\n');
+}
+documents.addEventListener('change',e=>addFiles(e.target.files));
+camera.addEventListener('change',e=>addFiles(e.target.files));
+function prepare(){
+ const task=document.getElementById('task').value.trim();
+ const result=document.getElementById('result');
+ if(!task && selected.length===0){
+ result.textContent='Primero escribe qué necesitas o selecciona un archivo.';
+ return;
+ }
+ result.textContent='¡Trabajo preparado!\n\nInstrucciones: '+(task||'Analizar los archivos seleccionados')+
+ '\n\nArchivos: '+(selected.map(f=>f.name).join(', ')||'Ninguno')+
+ '\n\nSiguiente paso: activaremos la IA para analizar tus documentos y ayudarte a resolverlos.';
+}
+</script>
+</body>
+</html>
+
+
