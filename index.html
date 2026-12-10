@@ -3,25 +3,30 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2563eb">
 <title>ClassWork AI</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#f3f6fc;color:#172554;font-family:Arial,sans-serif}
-header{background:#2563eb;color:white;padding:25px;border-radius:0 0 22px 22px}
-main{max-width:750px;margin:auto;padding:18px}
+header{background:#2563eb;color:white;padding:25px;border-radius:0 0 24px 24px}
+main{max-width:760px;margin:auto;padding:18px}
 .card{background:white;padding:20px;margin:15px 0;border-radius:17px;box-shadow:0 3px 12px #0001}
-button{width:100%;padding:14px;background:#2563eb;color:white;border:0;border-radius:12px;font-size:16px;margin-top:12px}
-textarea{width:100%;box-sizing:border-box;min-height:110px;padding:12px;border:1px solid #ccd5e5;border-radius:12px;font:16px Arial}
-input{margin-top:12px}
-#answer{white-space:pre-wrap;line-height:1.6}
-.small{color:#64748b;font-size:13px}
+h2{font-size:19px}
+button{width:100%;padding:15px;background:#2563eb;color:white;border:0;border-radius:12px;font-size:16px;font-weight:bold;margin-top:12px}
+button:disabled{opacity:.5}
+.secondary{background:#e8efff;color:#1d4ed8}
+textarea,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:12px;font:16px Arial;background:white}
+textarea{min-height:110px}
+label{display:block;margin:12px 0 7px;font-weight:bold}
+#answer{white-space:pre-wrap;line-height:1.6;color:#334155}
+.small{font-size:13px;color:#64748b}
 </style>
 </head>
 <body>
 <header>
 <h1>📚 ClassWork AI</h1>
-<p>Tu asistente inteligente de estudios</p>
+<p>Tu asistente inteligente para estudiar y crear trabajos.</p>
 </header>
 <main>
 <div class="card">
@@ -31,20 +36,35 @@ input{margin-top:12px}
 </div>
 
 <div class="card">
-<h2>📄 Tus documentos</h2>
+<h2>📄 Documentos</h2>
 <input type="file" id="files" accept=".pdf,image/*" multiple>
-<p class="small">Puedes seleccionar PDF y fotografías. La lectura automática se añadirá después.</p>
+<p class="small">Selecciona tus PDF o fotografías. La lectura automática se incorporará en otra actualización.</p>
+<p id="fileNames" class="small"></p>
 </div>
 
 <div class="card">
-<h2>✍️ Tu trabajo</h2>
-<textarea id="question" placeholder="Escribe aquí tu ejercicio o trabajo..."></textarea>
-<button onclick="askAI()">Resolver con IA</button>
+<h2>✍️ Crear mi trabajo</h2>
+<label for="level">Nivel educativo</label>
+<select id="level">
+<option>Primaria</option>
+<option selected>ESO</option>
+<option>Bachillerato</option>
+<option>Formación Profesional</option>
+</select>
+
+<label for="topic">Tema del trabajo</label>
+<textarea id="topic" placeholder="Ejemplo: La fotosíntesis, la Revolución Industrial..."></textarea>
+
+<button onclick="completeWork()">📚 HACER EL TRABAJO COMPLETO</button>
+<button class="secondary" onclick="solveExercise()">🧠 Resolver ejercicio</button>
 </div>
 
 <div class="card">
-<h2>💡 Respuesta</h2>
-<div id="answer">Aquí aparecerán las respuestas.</div>
+<h2>💡 Resultado</h2>
+<p class="small" id="progress">Aquí aparecerá tu trabajo.</p>
+<div id="answer"></div>
+<button class="secondary" onclick="downloadWork()">⬇️ Descargar trabajo (.txt)</button>
+<button class="secondary" onclick="copyWork()">📋 Copiar trabajo</button>
 </div>
 </main>
 
@@ -53,48 +73,93 @@ import {CreateMLCEngine} from
 "https://esm.run/@mlc-ai/web-llm";
 
 let engine=null;
+let lastWork="";
+
 const model="Llama-3.2-1B-Instruct-q4f16_1-MLC";
 
 window.startAI=async function(){
 const status=document.getElementById("status");
-status.textContent="Preparando la IA. La primera descarga puede tardar...";
+status.textContent="Preparando la inteligencia artificial...";
 try{
 engine=await CreateMLCEngine(model,{
-initProgressCallback:(p)=>{
-status.textContent="Descargando modelo: "+
-Math.round((p.progress||0)*100)+"%";
+initProgressCallback:p=>{
+status.textContent="Descarga: "+Math.round((p.progress||0)*100)+"%";
 }
 });
 status.textContent="✅ IA lista para trabajar.";
 }catch(e){
-status.textContent="No se pudo iniciar: "+e.message;
+status.textContent="Error al iniciar: "+e.message;
 }
 };
 
-window.askAI=async function(){
-const q=document.getElementById("question").value.trim();
-const answer=document.getElementById("answer");
+async function generate(prompt){
 if(!engine){
-answer.textContent="Primero pulsa Iniciar IA gratuita.";
+alert("Primero inicia la IA gratuita.");
 return;
 }
-if(!q){
-answer.textContent="Escribe primero tu ejercicio.";
-return;
-}
-answer.textContent="La IA está pensando...";
+const answer=document.getElementById("answer");
+const progress=document.getElementById("progress");
+progress.textContent="La IA está preparando tu respuesta...";
+answer.textContent="";
 try{
 const result=await engine.chat.completions.create({
 messages:[
-{role:"system",content:"Eres ClassWork AI, un profesor que ayuda a estudiantes en español. Explica paso a paso, con claridad y ejemplos."},
-{role:"user",content:q}
+{role:"system",content:
+"Eres ClassWork AI, un profesor experto que ayuda a estudiantes en español. Escribe con rigor, claridad y buena organización. No inventes datos, fechas, autores ni fuentes. Si no sabes algo, dilo. Distingue los hechos de las explicaciones. Usa títulos y apartados. Explica los conceptos difíciles de forma sencilla. No presentes bibliografía inventada."
+},
+{role:"user",content:prompt}
 ],
-temperature:0.7
+temperature:0.35
 });
-answer.textContent=result.choices[0].message.content;
+lastWork=result.choices[0].message.content;
+answer.textContent=lastWork;
+progress.textContent="✅ Trabajo generado. Revisa los datos antes de entregarlo.";
 }catch(e){
-answer.textContent="Error: "+e.message;
+progress.textContent="Ha ocurrido un error.";
+answer.textContent=e.message;
 }
+}
+
+window.completeWork=function(){
+const topic=document.getElementById("topic").value.trim();
+const level=document.getElementById("level").value;
+if(!topic){alert("Escribe el tema del trabajo.");return;}
+generate(
+"Prepara un trabajo escolar completo sobre: "+topic+
+". Nivel educativo: "+level+
+". Organiza el documento con estos apartados: PORTADA (título y espacios para nombre, curso y fecha), ÍNDICE, INTRODUCCIÓN, OBJETIVOS, DESARROLLO con varios apartados bien explicados, CONCLUSIÓN y BIBLIOGRAFÍA. No inventes referencias bibliográficas. Si no puedes verificar fuentes, indica qué fuentes debería consultar el estudiante. Adapta el vocabulario al nivel indicado."
+);
+};
+
+window.solveExercise=function(){
+const topic=document.getElementById("topic").value.trim();
+const level=document.getElementById("level").value;
+if(!topic){alert("Escribe tu ejercicio.");return;}
+generate("Resuelve y explica paso a paso este ejercicio: "+topic+
+". Nivel educativo: "+level+
+". Comprueba los resultados y explica los conceptos sin inventar información.");
+};
+
+document.getElementById("files").addEventListener("change",e=>{
+document.getElementById("fileNames").textContent=
+Array.from(e.target.files).map(f=>"📎 "+f.name).join("\n");
+});
+
+window.downloadWork=function(){
+if(!lastWork){alert("Primero genera un trabajo.");return;}
+const blob=new Blob([lastWork],{type:"text/plain;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="Mi-trabajo-ClassWork-AI.txt";
+a.click();
+URL.revokeObjectURL(url);
+};
+
+window.copyWork=function(){
+if(!lastWork){alert("Primero genera un trabajo.");return;}
+navigator.clipboard.writeText(lastWork)
+.then(()=>alert("Trabajo copiado."));
 };
 </script>
 </body>
